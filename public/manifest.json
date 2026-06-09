@@ -1,0 +1,22 @@
+{
+  "name": "Instituto Hanna Pimentel",
+  "short_name": "Instituto Hanna Pimentel",
+  "description": "Instituto Hanna Pimentel - Clínica de Estética",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfaf9",
+  "theme_color": "#c59f59",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/unnamed.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/unnamed (1).png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

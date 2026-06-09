@@ -3,7 +3,8 @@ import { Link, useLocation, Outlet } from 'react-router-dom';
 import { 
   Menu, X, Flower, Calendar, Instagram, Facebook, Linkedin, 
   MapPin, Phone, Mail, LayoutDashboard, Inbox, Syringe, Users, 
-  Settings, Bell, HelpCircle, LogOut, Sparkles, ClipboardList, UserCog, MessageSquare, Wrench
+  Settings, Bell, HelpCircle, LogOut, Sparkles, ClipboardList, UserCog, MessageSquare, Wrench,
+  Download, Smartphone
 } from 'lucide-react';
 import { IMAGES } from '../types';
 
@@ -23,6 +24,51 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeTab, setActiveTab] = useState('Home');
   const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
   const tabsRef = React.useRef<{ [key: string]: HTMLAnchorElement | null }>({});
+
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [dismissedInstall, setDismissedInstall] = useState(false);
+
+  React.useEffect(() => {
+    const isDismissed = localStorage.getItem('pwa-install-dismissed');
+    if (isDismissed) {
+      setDismissedInstall(true);
+    }
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      // Prevent the mini-infobar from appearing on mobile
+      e.preventDefault();
+      // Stash the event so it can be triggered later.
+      setDeferredPrompt(e);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      console.log('PWA was installed successfully');
+    };
+
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    console.log(`User prompt outcome: ${outcome}`);
+    setDeferredPrompt(null);
+  };
+
+  const dismissBanner = () => {
+    localStorage.setItem('pwa-install-dismissed', 'true');
+    setDismissedInstall(true);
+  };
+
 
   const navLinks = [
     { name: 'Home', path: '/' },
@@ -174,7 +220,16 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
                   </Link>
                 ))}
               </nav>
-              
+              {deferredPrompt && (
+                <button
+                  onClick={handleInstallClick}
+                  className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary-dark transition-all duration-300 rounded-full shadow-md hover:scale-105"
+                  title="Instalar aplicativo da clínica"
+                >
+                  <Download size={14} />
+                  <span>Instalar App</span>
+                </button>
+              )}
             </div>
 
             {/* Mobile Menu Icon */}
@@ -199,6 +254,18 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
                   {link.name}
                 </Link>
               ))}
+              {deferredPrompt && (
+                <button 
+                  onClick={() => {
+                    handleInstallClick();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="bg-[#1e1a14] hover:bg-black text-center text-white text-sm font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Download size={16} />
+                  Instalar Aplicativo
+                </button>
+              )}
               <Link to="/procedures" className="bg-primary text-center text-white text-sm font-bold py-3 rounded-lg" onClick={() => setMobileMenuOpen(false)}>
                 Agendar Consulta
               </Link>
@@ -278,6 +345,40 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
                 <Calendar size={20} />
             </div>
         </Link>
+      )}
+
+      {/* Floating Install PWA Banner */}
+      {deferredPrompt && !dismissedInstall && (
+        <div className="fixed bottom-28 left-8 z-50 max-w-xs sm:max-w-sm bg-white/95 backdrop-blur border border-gray-100 rounded-2xl p-4 shadow-2xl flex flex-col gap-3 transition-all duration-300">
+          <div className="flex justify-between items-start gap-3">
+            <div className="flex gap-3">
+              <div className="bg-primary/10 text-primary p-2 rounded-xl h-10 w-10 flex items-center justify-center shrink-0">
+                <Smartphone size={20} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-gray-900">Instale nosso Web App</h4>
+                <p className="text-xs text-gray-500 mt-0.5">Acesse a clínica direto da tela inicial para agendamentos mais rápidos.</p>
+              </div>
+            </div>
+            <button onClick={dismissBanner} className="text-gray-400 hover:text-gray-600 transition-colors shrink-0">
+              <X size={16} />
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button 
+              onClick={handleInstallClick}
+              className="bg-primary hover:bg-primary-dark text-white text-xs font-bold py-2 px-4 rounded-xl flex-1 transition-colors text-center"
+            >
+              Instalar
+            </button>
+            <button 
+              onClick={dismissBanner}
+              className="border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-medium py-2 px-4 rounded-xl transition-colors"
+            >
+              Agora não
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
